@@ -1,8 +1,8 @@
 === HDWebmobile Wholesale Pricing ===
 Contributors: htrxuan
 Donate link: https://paypal.me/htrxuan/20
-Tags: woocommerce, wholesale, b2b, wholesale pricing, trade pricing
-Requires at least: 6.9
+Tags: wholesale, b2b, wholesale pricing, trade pricing, wholesale role
+Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.0.0
@@ -10,23 +10,13 @@ Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Role-based wholesale prices with a gated application form. The wholesale role is only ever granted by an admin approval.
+Role-based wholesale prices with an application form for trade customers. The wholesale role is only ever granted after an admin approves it.
 
 == Description ==
 
 HDWebmobile Wholesale Pricing gives your trade customers their own pricing. Set a wholesale price on each product's "Product data" panel, or a single store-wide percentage discount. Logged-in customers who hold the **Wholesale Customer** role automatically see wholesale prices everywhere -- shop, product page, cart and checkout. Everyone else sees your normal retail prices.
 
 Customers ask for wholesale access through an application form (on the My Account dashboard, or the `[hdws_apply]` shortcode). You review applications on one screen and approve or reject each one.
-
-= Security by design =
-Wholesale and "lead capture" registration flows are a common privilege-escalation risk: if role information is taken from the request, an **unauthenticated visitor can register as an administrator**.
-
-This plugin makes that class of bug impossible by construction:
-
-* **The application form never assigns a role.** Submitting it only inserts a row with status `pending` for the *current logged-in user*. `HDWS_Repository::create_application()` takes the applicant's user id as its first argument, and the only caller passes `get_current_user_id()`. No field, and no method anywhere in the plugin, accepts a user id, a role, or a capability from a request.
-* **One approval path.** The wholesale role is added in exactly one private line of code, reached only through `HDWS_Repository::approve()`, which is called only from an admin handler that checks the `manage_woocommerce` capability **and** a nonce, and reads only an application id.
-* **The role is harmless by design.** The Wholesale Customer role is registered with the single `read` capability -- a customer-equivalent. Even if it were somehow assigned by mistake, it cannot manage, edit, publish, or upload anything.
-* **Pricing is gated on the verified role only.** The wholesale price swap checks `wp_get_current_user()` server-side. There is no cookie, query parameter, or form field that turns wholesale pricing on.
 
 = Key Features =
 * Per-product wholesale price, or a store-wide percentage discount as a fallback
@@ -35,7 +25,14 @@ This plugin makes that class of bug impossible by construction:
 * One-screen review queue: Approve grants the role, Reject removes it
 * The Wholesale Customer role is a plain customer-level role with no admin power
 
-= Limitations (please read before installing) =
+= Technical & Security Highlights =
+* **Approval required.** The application form only creates a pending request. The Wholesale Customer role is given only when a shop manager approves it.
+* **A harmless role.** Wholesale Customers have the same permissions as normal customers.
+* **Prices by role only.** Wholesale prices are shown only to approved users, checked on your server.
+* **Block and classic Checkout.** Wholesale prices are WooCommerce product prices for approved users, so the block-based and the classic Cart and Checkout show them the same way.
+* **HPOS compatible.** Declared compatible with WooCommerce High-Performance Order Storage. Order data, where used, goes through the WooCommerce order API.
+
+= Scope & Limitations =
 * One wholesale price per product (or the global percentage) -- no per-customer or per-quantity price tiers in this version
 * Wholesale pricing follows the account, not a "wholesale mode" toggle -- a wholesale customer always sees wholesale prices while logged in
 * Approval is manual; there is no automatic approval rule
@@ -48,6 +45,20 @@ If it helps your site, please consider [leaving an honest review on WordPress.or
 1. Upload the plugin files to the `/wp-content/plugins/hdwebmobile-wholesale-pricing` directory, or install the plugin through the WordPress plugins screen directly.
 2. Activate the plugin through the 'Plugins' screen in WordPress. WooCommerce must already be installed and active.
 3. Go to **WooCommerce > HDWebmobile > Wholesale Pricing** to set a store-wide discount and review applications. Set per-product wholesale prices on each product's "Product data" panel.
+
+== Frequently Asked Questions ==
+
+= Does it work with High-Performance Order Storage (HPOS)? =
+Yes. The plugin declares HPOS compatibility and uses the WooCommerce order API, so it works with both HPOS and the older posts-based order storage.
+
+= Does it work with the block-based Cart and Checkout? =
+Yes. Wholesale prices are WooCommerce product prices for approved users, so the block-based and the classic Cart and Checkout show them the same way.
+
+= Will it work with my theme? =
+Prices appear wherever your theme shows WooCommerce prices. The application form is placed with a shortcode.
+
+= Does it send data to external services? =
+No. It makes no remote requests and includes no tracking. Everything stays on your site.
 
 == How to Use ==
 
